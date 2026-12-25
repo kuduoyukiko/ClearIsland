@@ -1,0 +1,10 @@
+*.exe
+*.old
+*.log
+*.png
+*.txt
+*.whl
+.vs/
+发布/
+data-tools/
+installer/ChineseSimplified.isl

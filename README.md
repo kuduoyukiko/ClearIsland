@@ -16,3 +16,15 @@ Windows 10 / 11 x64 桌面小工具，支持四边吸附、可拖动卡片、天
 安装包未签名。可在 PowerShell 中运行 `Get-FileHash .\ClearIsland-2026.12.25-x64.exe` 核对 SHA-256。
 
 `2668C8251F0470189D6A948C9B3AD7426210EAF535182F14A623AB5095BF6E66`
+
+## 从源码构建
+
+在 Windows x64 上安装 .NET Framework 4.8 和 Windows 10/11 SDK。构建脚本默认使用 10.0.26100.0 版 Windows.winmd，如使用其他版本，请按实际路径修改 build.ps1 中的 $meta。
+
+在仓库根目录运行 PowerShell 命令 `powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1`，成功后生成 `灵动岛新版.exe`。可在单独目录运行 `.\灵动岛新版.exe --qa` 执行内置界面测试，测试会生成截图和日志。
+
+制作安装包时，将生成的程序复制为根目录下的 `灵动岛桌面版.exe`。另行获取 [Inno Setup 简体中文翻译](https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation) 的 ChineseSimplified.isl 放在 installer 目录，用 Inno Setup 6.7.3 编译 installer/Island.iss。
+
+## 数据来源
+
+城市索引 cities.bin 由 cities.py 选取地名、坐标和人口数据后转换成二进制格式。数据来自 [GeoNames](https://www.geonames.org/)（通过 geonamescache 3.0.2 获取），按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 提供。重新生成时将对应的 wheel 文件单独放进 data-tools 目录后运行 cities.py。
