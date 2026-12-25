@@ -28,3 +28,9 @@ Windows 10 / 11 x64 桌面小工具，支持四边吸附、可拖动卡片、天
 ## 数据来源
 
 城市索引 cities.bin 由 cities.py 选取地名、坐标和人口数据后转换成二进制格式。数据来自 [GeoNames](https://www.geonames.org/)（通过 geonamescache 3.0.2 获取），按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 提供。重新生成时将对应的 wheel 文件单独放进 data-tools 目录后运行 cities.py。
+
+## 许可证
+
+ClearIsland 的原创代码采用 [MIT 许可证](LICENSE)。版权归 kuduoyukiko 所有。
+
+城市索引 `cities.bin` 中的 GeoNames 数据单独适用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，详见上方“数据来源”。
