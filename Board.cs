@@ -25,13 +25,13 @@ partial class Island{
  var net=Tile(narrow?10:336,narrow?y+88:y,310,80,"#151E20");
  y+=narrow?176:88;
  var sound=Tile(10,y,Wide-20,50);Stats(perf,net,sound);y+=58;
- Canvas media=null;if(session!=null||(qa||radio!=null)&&HasLyrics){
+ Canvas media=null;if(session!=null||radio!=null||qa&&HasLyrics){
  media=Tile(10,y,Wide-20,HasLyrics?142:68,"#1E1A25");
  bool art=cover!=null;if(art)Put(media,new Border{Width=42,Height=42,CornerRadius=new CornerRadius(9),Background=new ImageBrush(cover){Stretch=Stretch.UniformToFill}},12,13);
- double start=art?64:14,end=radio!=null?Wide-24:Wide-164;
+ double start=art?64:14,end=Wide-164;
  Label(media,title==""?"系统媒体":title,start,11,14,white,end-start-6,true);
  Label(media,noticeUntil>DateTime.Now?notice:artist==""?(playing?"正在播放":"已暂停"):artist,start,36,12,gray,end-start-6);
- if(radio==null){Btn(media,"\uE892",end,18,39,()=>Control(-1),"上一首",true);Btn(media,playing?"\uE769":"\uE768",end+44,18,44,()=>Control(0),"播放或暂停",true,true);Btn(media,"\uE893",end+93,18,39,()=>Control(1),"下一首",true);}y+=76;}
+ Btn(media,"\uE892",end,18,39,()=>Control(-1),"上一首",true);Btn(media,playing?"\uE769":"\uE768",end+44,18,44,()=>Control(0),"播放或暂停",true,true);Btn(media,"\uE893",end+93,18,39,()=>Control(1),"下一首",true);y+=76;}
  Separate(weather,timerCard,perf,net,sound,media);} 
  Border Wrap(Canvas c,double w,double h,string color="#191A1D"){return new Border{Width=w,Height=h,CornerRadius=new CornerRadius(18),Background=B(color),Child=c};}
  Border Pull(Canvas panel){var b=(Border)panel.Parent;detail.Children.Remove(b);return b;}

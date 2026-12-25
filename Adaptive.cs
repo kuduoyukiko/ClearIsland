@@ -97,8 +97,8 @@ partial class Island{
  var p=Forms.SystemInformation.PowerStatus;
  Label(layout,p.PowerLineStatus==Forms.PowerLineStatus.Online?"已接通电源":"电池供电",14,35,11,gray,wide-34);
  if(full&&p.BatteryLifeRemaining>0)Label(layout,"约剩 "+TimeSpan.FromSeconds(p.BatteryLifeRemaining).ToString(@"hh\:mm"),14,50,11,gray,wide-34);
- }else if(id=="媒体"&&session!=null&&!HasLyrics){
- Label(layout,session.SourceAppUserModelId,14,60,11,gray,wide-47);
+ }else if(id=="媒体"&&(session!=null||radio!=null)&&!HasLyrics){
+ Label(layout,radio==null?session.SourceAppUserModelId:(radio.app??"Mineradio"),14,60,11,gray,wide-47);
  }else if(id.StartsWith("usb_")){
  Label(layout,"2.4G  ·  "+f.label,16,60,11,gray,wide-45);
  if(full)Quick(layout,"刷新电量",w,14,58,RefreshDevices);

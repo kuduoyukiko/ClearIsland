@@ -4,18 +4,23 @@ Windows 10 / 11 x64 桌面小工具，支持四边吸附、可拖动卡片、天
 
 ## 安装
 
-1. [下载 Windows x64 安装包](https://github.com/kuduoyukiko/ClearIsland/releases/download/v2026.12.25/ClearIsland-2026.12.25-x64.exe)。
+1. [下载 Windows x64 安装包](https://github.com/kuduoyukiko/ClearIsland/releases/download/v2026.12.25.1/ClearIsland-2026.12.25.1-x64.exe)。
 2. 如果正在使用便携版，先从托盘退出灵动岛。
 3. 双击安装包，选择安装位置。默认创建桌面快捷方式。
 4. 如需卸载，在 Windows 设置的“应用”中找到灵动岛。
 
-## 2026.12.25
+## 2026.12.25.1
+
+- 媒体卡片增加上一首、播放或暂停、下一首。部分播放器使用系统媒体键，同时运行多个播放器时由系统决定响应对象。
+- 歌词背后显示默认输出设备的实时频谱，暂停和游戏模式下停止采样。
+- 拖动或缩放卡片时，其他卡片会自动避让，已组合的卡片一起移动。
+- 新增网易云音乐适配。可见时在本机识别播放栏时间，最小化后按最近位置和播放状态推算，恢复窗口后校准。QQ 音乐、酷狗、酷我和 Spotify 的备用识别规则仅通过样本测试。
 
 支持从 Mineradio 读取歌曲和进度。开启在线匹配后，会使用歌曲信息查询同步歌词。歌词显示取决于播放器提供的信息和歌词库收录情况。
 
-安装包未签名。可在 PowerShell 中运行 `Get-FileHash .\ClearIsland-2026.12.25-x64.exe` 核对 SHA-256。
+安装包未签名。可在 PowerShell 中运行 `Get-FileHash .\ClearIsland-2026.12.25.1-x64.exe` 核对 SHA-256。
 
-`2668C8251F0470189D6A948C9B3AD7426210EAF535182F14A623AB5095BF6E66`
+`F702DBBE08157ACC87D1C4595E1197C1B670D19AEAFB26891FD0E3991FAD400A`
 
 ## 从源码构建
 

@@ -55,7 +55,7 @@ partial class Island{
  AudioEvents callbacks;bool subscribed,endpointEvents,stopping;
  void SignalAudio(bool reset){
  if(gaming||stopping||Dispatcher.HasShutdownStarted)return;
- Dispatcher.BeginInvoke(new Action(()=>{if(gaming||stopping)return;Audio(reset);Values();}));}
+ Dispatcher.BeginInvoke(new Action(()=>{if(gaming||stopping)return;if(reset)StopWave();Audio(reset);Values();}));}
  void ReleaseAudio(){
  if(volume!=null){if(subscribed)try{volume.Unregister(callbacks);}catch{}subscribed=false;Marshal.ReleaseComObject(volume);volume=null;}}
  void StopMonitoring(){stopping=true;NetworkChange.NetworkAddressChanged-=NetChanged;ReleaseAudio();

@@ -52,7 +52,9 @@ partial class Island{
  foreach(var item in origins){moveBox=R.Union(moveBox,item.Value);handles[item.Key]=new WindowInteropHelper(item.Key.w).Handle;
  if(item.Key.motion.active)EndMotion(item.Key,true);}
  if(f.key=="岛")moveBox=origins[f];
- if(!single&&!sizing&&f.key!="岛")foreach(var t in sequence)if(t.key!="岛"&&t.w.IsVisible&&!origins.ContainsKey(t))targets[t]=Bounds(t);
+ shifted.Clear();
+ if(f.key!="岛"){reservedBar=Bounds(sequence[0]);foreach(var t in sequence)if(t.key!="岛"&&t.w.IsVisible&&!origins.ContainsKey(t)){
+ if(t.motion.active)EndMotion(t,true);targets[t]=Bounds(t);handles[t]=new WindowInteropHelper(t.w).Handle;}}
  }
  void Remember(Float f){
  var area=Target().WorkingArea;var r=Bounds(f);f.cx=r.Left+r.Width/2;f.cy=r.Top;
@@ -65,9 +67,11 @@ partial class Island{
  var f=activeCard;if(f==null)return;
  var src=origins[f];var area=moveArea;
  if(resize){
+ double oldScale=f.pos.scale;int oldCx=f.cx,oldCy=f.cy;
  double change=(dx*src.Width+dy*src.Height)/(double)(src.Width*src.Width+src.Height*src.Height);
  f.pos.scale=Math.Min(2,Math.Max(.65,startScale*(1+change)));
- f.cx=src.Left+(int)Math.Round(f.back.Width*factor*f.pos.scale)/2;f.cy=src.Top;Reflow(f);f.Locate();return;}
+ f.cx=src.Left+(int)Math.Round(f.back.Width*factor*f.pos.scale)/2;f.cy=src.Top;Reflow(f);f.Locate();
+ if(f.key!="岛"&&!AvoidCards(0,0,Bounds(f))){f.pos.scale=oldScale;f.cx=oldCx;f.cy=oldCy;Reflow(f);f.Locate();}return;}
  var before=snapCard;snapCard=null;
  if(!solo&&f.key!="岛"){
  int gap=(int)Math.Round(10*factor),tol=(int)Math.Round(13*factor),best=int.MaxValue,sx=0,sy=0;
@@ -97,6 +101,7 @@ partial class Island{
  if(dx<=left+reach&&(left==0||dx<0||left+reach<0))dx=left;else if(dx>=right-reach&&(right==0||dx>0||right-reach>0))dx=right;
  if(dy<=top+reach&&(top==0||dy<0||top+reach<0))dy=top;else if(dy>=bottom-reach&&(bottom==0||dy>0||bottom-reach>0))dy=bottom;}
  dx=Math.Max(left,Math.Min(right,dx));dy=Math.Max(top,Math.Min(bottom,dy));
+ if(f.key!="岛"&&!AvoidCards(dx,dy,R.Empty)){snapCard=before;return;}
  if(before!=snapCard){if(before!=null)Frame(before);if(snapCard!=null)Frame(snapCard);Frame(f);}
  if(dx==lastDx&&dy==lastDy)return;
  lastDx=dx;lastDy=dy;
@@ -132,6 +137,7 @@ partial class Island{
   void FinishMove(bool commit){
  var f=activeCard;if(f==null)return;
  if(commit){
+ foreach(var card in shifted.Keys)Remember(card);
  if(solo&&!resize)f.pos.group=null;
  if(snapCard!=null){
  string old=f.pos.group;string group=snapCard.pos.group??Guid.NewGuid().ToString("N");
@@ -141,7 +147,7 @@ partial class Island{
  foreach(var p in places.Values.Where(p=>p.group!=null).GroupBy(p=>p.group).Where(g=>g.Count()==1).ToList())p.First().group=null;
  WritePlaces();}
  else {f.pos.scale=startScale;if(resize)Reflow(f);}
- snapCard=null;activeCard=null;origins.Clear();targets.Clear();handles.Clear();foreach(var a in sequence)Frame(a);Position();}
+ shifted.Clear();snapCard=null;activeCard=null;origins.Clear();targets.Clear();handles.Clear();foreach(var a in sequence)Frame(a);Position();}
  async System.Threading.Tasks.Task TestEdit(){
  var island=sequence[0];var work=Target().WorkingArea;
  BeginMove(island,false,false);
@@ -221,7 +227,7 @@ partial class Island{
  BeginMove(cpu,false,true);MoveCard(-30,10);FinishMove(true);if(cpu.pos.group!=null)throw new Exception("detach");
  r=Bounds(cpu);BeginMove(cpu,true,false);MoveCard(55,30);FinishMove(true);if(Bounds(cpu).Width<=r.Width)throw new Exception("size");
  var copy=serializer.Deserialize<Dictionary<string,Place>>(serializer.Serialize(places));if(copy["CPU"].scale<=1)throw new Exception("save scale");
- ScaleOne(cpu,1);places.Clear();Draw();}
+ ScaleOne(cpu,1);places.Clear();Draw();TestAvoid(floats["CPU"],floats["内存"]);places.Clear();Draw();}
 }
 
 

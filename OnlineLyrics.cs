@@ -149,7 +149,21 @@ partial class Island {
             string key=TrackKey+"\n"+album+"\n"+Math.Round(seconds);
             Cue[] found;
             if(!refresh&&lyricCache.TryGetValue(key,out found)){lyricStatus="在线缓存";return found;}
-            found=radio==null?none:await RadioLyrics(song,who,seconds,cts.Token);if(found.Length==0)found=await FindOnlineLyrics(song,who,album,seconds,cts.Token);
+            long cloudTrack=radio!=null&&radio.cloud?radio.cloudId:0;
+            found=radio==null||!radio.cloud&&radio.app!=null?none:radio.cloud?await CloudLyrics(cloudTrack,cts.Token):await RadioLyrics(song,who,seconds,cts.Token);
+            if(found.Length==0){
+                try{found=await FindOnlineLyrics(song,who,album,seconds,cts.Token);}
+                catch{if(cloudTrack<=0||cts.IsCancellationRequested)throw;}
+            }
+            if(found.Length==0&&cloudTrack>0){
+                foreach(int delay in new[]{4500,18000}){
+                    await Task.Delay(delay,cts.Token);
+                    if(generation!=lyricLoad||gaming||!ready)return none;
+                    if(!playing){waitingForPlay=true;return none;}
+                    found=await CloudLyrics(cloudTrack,cts.Token);
+                    if(found.Length>0)break;
+                }
+            }
             if(cts.IsCancellationRequested||generation!=lyricLoad||gaming)return none;
             if(found.Length>0){
                 if(!lyricCache.ContainsKey(key))lyricOrder.Enqueue(key);

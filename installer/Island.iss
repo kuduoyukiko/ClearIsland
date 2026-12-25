@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId=ClearIsland.Desktop
 AppName=灵动岛
-AppVersion=2026.12.25
-VersionInfoVersion=2026.12.25.0
+AppVersion=2026.12.25.1
+VersionInfoVersion=2026.12.25.1
 DefaultDirName={localappdata}\Programs\ClearIsland
 DefaultGroupName=灵动岛
 DisableProgramGroupPage=yes
@@ -14,7 +14,7 @@ WizardStyle=modern
 SetupIconFile=..\Island.ico
 UninstallDisplayIcon={app}\灵动岛桌面版.exe
 OutputDir=..\发布
-OutputBaseFilename=灵动岛安装包-2026.12.25-x64
+OutputBaseFilename=灵动岛安装包-2026.12.25.1-x64
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Automation;
 partial class Island {
- sealed class RadioInfo {public string song,who;public int pos,total;}
+ sealed class RadioInfo {public string song,who,app;public int pos,total,attempts;public bool cloud,active,stateKnown;public IntPtr window;public int hiddenReading=-1;public long cloudId,stamp;public double clock;public int history=-1;public bool measured,holdPause;public long pauseUntil;}
  static RadioInfo RadioRead(){
   IntPtr h=IntPtr.Zero;
   foreach(var p in Process.GetProcessesByName("Mineradio"))using(p){try{if(h==IntPtr.Zero&&p.MainWindowTitle=="Mineradio")h=p.MainWindowHandle;}catch{}}
@@ -12,7 +12,7 @@ partial class Island {
   var root=AutomationElement.FromHandle(h);
   var req=new CacheRequest();req.Add(AutomationElement.NameProperty);req.Add(AutomationElement.AutomationIdProperty);
   req.AutomationElementMode=AutomationElementMode.None;
-  var r=new RadioInfo();string field="";
+  var r=new RadioInfo{window=h};string field="";
   using(req.Activate()){
    var nodes=root.FindAll(TreeScope.Descendants,new OrCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Text),new PropertyCondition(AutomationElement.AutomationIdProperty,"control-title"),new PropertyCondition(AutomationElement.AutomationIdProperty,"control-artist")));
    foreach(AutomationElement node in nodes){
@@ -58,23 +58,23 @@ partial class Island {
  }
  RadioInfo radio;bool readingRadio;double nextRadio,lastStep;
  async void PollRadio(){
-  if(qa||session!=null||readingRadio||!ready||!lyricPrefs.enabled||hidden||motionTime.Elapsed.TotalMilliseconds<nextRadio)return;
-  int id=version;readingRadio=true;RadioInfo r=null;
-  try{r=await Task.Run(()=>RadioRead());}catch{}finally{readingRadio=false;}
-  if(!ready||gaming||hidden||session!=null||version!=id||!lyricPrefs.enabled)return;
+  if(qa||readingRadio||!ready||hidden)return;
+  if(session!=null&&playing)return;if(PlayingSession()!=null){Bind();return;}if(!lyricPrefs.enabled||motionTime.Elapsed.TotalMilliseconds<nextRadio)return;int id=version;readingRadio=true;RadioInfo r=null;var previous=radio;
+  try{r=await Task.Run(()=>LocalPlayer(previous));}catch{}finally{readingRadio=false;}
+  if(sendingTransport||!ready||gaming||hidden||session!=null&&playing||version!=id||!lyricPrefs.enabled)return;
   double now=motionTime.Elapsed.TotalMilliseconds;
   if(r==null){
    if(radio!=null&&now-lastStep<4500)return;
    nextRadio=now+4500;
-   if(radio!=null){radio=null;ResetLyrics();playing=false;title=artist="";Draw();}
+   if(radio!=null){WatchCloud(IntPtr.Zero);radio=null;ResetLyrics();playing=false;title=artist="";Draw();}
    return;
   }
-  bool changed=radio==null||title!=r.song||artist!=r.who||radio.total!=r.total;
+  if(session!=null){if(r.cloud&&!r.active){nextRadio=now+1800;return;}DetachMedia();ResetLyrics();version++;}bool changed=radio==null||radio.app!=r.app||radio.cloud!=r.cloud||radio.cloudId!=r.cloudId||title!=r.song||artist!=r.who||(r.app==null||r.cloud)&&radio.total!=r.total;
   bool moved=!changed&&r.pos!=radio.pos;
   if(moved||changed)lastStep=now;
-  bool run=moved||(!changed&&playing&&now-lastStep<1900);
-  bool redraw=changed||playing!=run;
-  radio=r;playing=run;
+  bool run=r.cloud||r.app!=null?r.active:moved||(!changed&&playing&&now-lastStep<1900);
+  bool redraw=changed||playing!=run||(radio.pos<0)!=(r.pos<0);
+  WatchCloud(r.cloud?r.window:IntPtr.Zero);radio=r;playing=run;
   if(changed){title=r.song;artist=r.who;lyricAlbum="";videoSession=false;cover=null;}
   if(changed||waitingForPlay&&run){loadedTrack="";LoadLyrics();}
   if(moved||redraw)SyncLyrics();

@@ -34,7 +34,7 @@ partial class Island {
     readonly DispatcherTimer lyricDue=new DispatcherTimer(DispatcherPriority.Normal);
     double anchorMs,clockAt,speed=1;
     bool hasClock;
-    bool HasLyrics {get{return lyricPrefs.enabled&&cues.Length>0;}}
+    bool HasLyrics {get{return lyricPrefs.enabled&&cues.Length>0&&(radio==null||radio.pos>=0);}}
     string TrackKey {get{return (artist??"").Trim()+"\n"+(title??"").Trim();}}
     void InitLyrics(){
         lyricDue.Tick+=delegate{lyricDue.Stop();AdvanceLyrics();};
@@ -89,7 +89,7 @@ partial class Island {
     }
     void ResetLyrics(){
         lyricLoad++;waitingForPlay=false;CancelLyricRequest();lyricDue.Stop();loadedTrack="";cues=none;lyricIndex=-2;
-        hasClock=false;lyricStrip=lyricPanel=null;
+        hasClock=false;miniWave=cardWave=null;lyricStrip=lyricPanel=null;
     }
     async void LoadLyrics(bool force=false){
         var key=TrackKey;
@@ -122,7 +122,7 @@ partial class Island {
     }
     void SyncLyrics(){
         lyricDue.Stop();
-        if(!HasLyrics||gaming)return;if(session==null){if(radio!=null){hasClock=true;speed=1;anchorMs=radio.pos*1000+450;clockAt=lastStep;AdvanceLyrics();}return;}
+        if(!HasLyrics||gaming)return;if(session==null){if(radio!=null){hasClock=true;speed=radio.cloud&&playing?1:0;anchorMs=(radio.cloud?radio.clock:radio.pos)*1000;clockAt=motionTime.Elapsed.TotalMilliseconds;AdvanceLyrics();}return;}
         try{
             var info=session.GetTimelineProperties();
             var state=session.GetPlaybackInfo();
@@ -151,7 +151,7 @@ partial class Island {
             bool smooth=next==lyricIndex+1&&lyricIndex>=-1;
             lyricIndex=next;RenderLyrics(smooth);
         }
-        if(playing&&next+1<cues.Length){
+        if(playing&&speed>0&&next+1<cues.Length){
             lyricDue.Interval=TimeSpan.FromMilliseconds(Math.Max(12,Math.Min(30000,(cues[next+1].at-ms)/speed)));
             lyricDue.Start();
         }
@@ -195,15 +195,17 @@ partial class Island {
         next.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,duration){EasingFunction=ease,FillBehavior=FillBehavior.Stop});
     }
     void PlaceLyrics(Canvas bar,Canvas card){
-        lyricStrip=lyricPanel=null;
-        if(!HasLyrics)return;
+        miniWave=cardWave=null;lyricStrip=lyricPanel=null;
+        if(!HasLyrics){if(playing&&lyricPrefs.enabled&&!videoSession&&!String.IsNullOrWhiteSpace(title)){double width=narrow?248:498;var nowBar=Put(bar,new Canvas{Width=width,Height=29,Background=B("#090A0C"),IsHitTestVisible=false},65,1);Glyph(nowBar,"\uE8D6",4,8,13,mint);var caption=Label(nowBar,title+(String.IsNullOrWhiteSpace(artist)?"":" · "+artist),22,4,14,white,width-29,true);caption.TextTrimming=TextTrimming.CharacterEllipsis;caption.TextAlignment=TextAlignment.Center;}return;}
         if(card!=null){
+            if(playing)cardWave=Put(card,new WaveView(280,60),14,69);
             lyricPanel=Put(card,new Canvas{Width=280,Height=69,ClipToBounds=true,IsHitTestVisible=false},14,65);
         }
         if(playing){
             double x=65,w=narrow?248:498;
             var mask=Put(bar,new Canvas{Width=w,Height=29,Background=B("#090A0C"),IsHitTestVisible=false},x,1);
             Glyph(mask,"\uE8D6",4,8,13,mint);
+            miniWave=Put(mask,new WaveView(w-30,26),22,1.5);
             lyricStrip=Put(mask,new Canvas{Width=w-30,Height=27,ClipToBounds=true},22,1);
         }
         RenderLyrics(false);
@@ -233,7 +235,7 @@ partial class Island {
         SaveLyrics();SyncLyrics();Page("滚动歌词");
     }
     void LyricMenu(){
-        Item("显示滚动歌词","\uE8D6",()=>{lyricPrefs.enabled=!lyricPrefs.enabled;SaveLyrics();LoadLyrics(true);Page("滚动歌词");},"",false,lyricPrefs.enabled);
+        Item("显示滚动歌词","\uE8D6",()=>{lyricPrefs.enabled=!lyricPrefs.enabled;SaveLyrics();if(!lyricPrefs.enabled&&radio!=null){WatchCloud(IntPtr.Zero);radio=null;playing=false;title=artist="";}LoadLyrics(true);Page("滚动歌词");},"",false,lyricPrefs.enabled);
         Item("在线自动匹配","\uE774",()=>{lyricPrefs.online=!lyricPrefs.online;SaveLyrics();LoadLyrics(true);Page("滚动歌词");},lyricPrefs.online?"开启":"关闭",false,lyricPrefs.online);
         Item("选择歌词文件夹","\uE8B7",()=>ChooseLyricSource(true),String.IsNullOrEmpty(lyricPrefs.folder)?"未设置":"已设置");
         Item("为当前歌曲选词","\uE8A5",()=>ChooseLyricSource(false),String.IsNullOrWhiteSpace(title)?"待播放":lyricStatus);
@@ -244,7 +246,7 @@ partial class Island {
         Item("歌词延后 0.2 秒","\uE892",()=>ShiftLyrics(-200));
         Item("重置时间偏移","\uE72C",()=>ShiftLyrics(0),(lyricPrefs.shift/1000.0).ToString("+0.0;-0.0;0")+" 秒");
     }
-    async Task TestLyrics(){
+    async Task TestLyrics(){TestTransport();Spectrum.Test();CheckPlayers();CheckFollowClock();TestHiddenClock();
         string folder=Path.Combine(Path.GetTempPath(),"IslandLyrics-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         string file=Path.Combine(folder,"同步测试 - 播放进度.lrc");
@@ -258,16 +260,30 @@ partial class Island {
                 throw new Exception("lyric parse");
             if(ParseLyrics("[00:01.00]A\n[00:01.00]B").Length!=1||ParseLyrics("plain").Length!=0)throw new Exception("lyric tags");
             title="播放进度";artist="同步测试";cues=list;playing=true;hasClock=true;anchorMs=0;clockAt=motionTime.Elapsed.TotalMilliseconds;
+            testSpectrum=Environment.GetEnvironmentVariable("QA_SPECTRUM")=="1";
             lyricIndex=-2;Draw();Expand(true);AdvanceLyrics();await Task.Delay(1150);
+            if(testSpectrum){
+                if(spectrum==null||spectrum.updates<2||miniWave==null||cardWave==null)throw new Exception("spectrum startup");
+                File.WriteAllText("spectrum-test.txt","Real output frames="+spectrum.updates+" bands="+Spectrum.Bands);
+            }
             if(lyricIndex!=1||!lyricDue.IsEnabled||lyricPanel==null||lyricStrip==null)throw new Exception("lyric timing "+lyricIndex);
             Capture("lyrics-compact","岛");Capture("lyrics-card","媒体");
-            playing=false;anchorMs=3100;AdvanceLyrics();
+            playing=false;WaveCheck();if(waveTimer.IsEnabled||spectrum!=null)throw new Exception("spectrum pause");anchorMs=3100;AdvanceLyrics();
             if(lyricIndex!=2||lyricDue.IsEnabled)throw new Exception("lyric pause");
             anchorMs=550;AdvanceLyrics();if(lyricIndex!=0)throw new Exception("seek");
             lyricPrefs.shift=200;AdvanceLyrics();if(lyricIndex!=1)throw new Exception("shift");
             lyricPrefs.shift=0;anchorMs=6100;playing=true;clockAt=motionTime.Elapsed.TotalMilliseconds;AdvanceLyrics();
             await Task.Delay(340);Capture("lyrics-long","媒体");
-            SetGameMode(true);if(lyricDue.IsEnabled)throw new Exception("game lyrics");SetGameMode(false);
+            radio=new RadioInfo{cloud=true,app="网易云音乐",pos=6,active=true};Draw();await Task.Delay(100);
+            foreach(bool run in new[]{true,false}){
+                playing=run;Draw();await Task.Delay(80);
+                var buttons=floats["媒体"].body.Children.OfType<Border>().Where(b=>b.ToolTip!=null).ToList();
+                if(buttons.Count!=3||((TextBlock)buttons[1].Child).Text!=(run?"\uE769":"\uE768"))throw new Exception("local controls "+buttons.Count);
+                Capture(run?"local-playing":"local-paused","媒体");
+            }
+            radio=null;playing=true;Draw();
+            if(testSpectrum){retryWave=DateTime.MinValue;WaveCheck();if(spectrum==null)throw new Exception("spectrum resume");}
+            SetGameMode(true);if(spectrum!=null||waveTimer.IsEnabled)throw new Exception("game spectrum");testSpectrum=false;if(lyricDue.IsEnabled)throw new Exception("game lyrics");SetGameMode(false);
             ResetLyrics();if(lyricDue.IsEnabled||HasLyrics)throw new Exception("stale lyrics");
             title=artist="";playing=false;Draw();await Settle();
             await TestOnline();await CheckWindowsLyrics(folder);

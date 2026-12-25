@@ -82,7 +82,7 @@ partial class Island {
         gaming=enter;
         tick.Interval=TimeSpan.FromSeconds(enter?3:1);
         if(enter){
-            version++;CancelLyricRequest();lyricDue.Stop();if(session!=null||radio!=null)mediaPending=true;
+            StopWave();version++;CancelLyricRequest();lyricDue.Stop();if(session!=null||radio!=null)mediaPending=true;
             Dismiss();StopMorph();StopFrames();
             if(activeCard!=null||dragging)Mouse.Capture(null);
             if(activeCard!=null)FinishMove(false);
